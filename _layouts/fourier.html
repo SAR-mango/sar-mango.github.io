@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+    {% include head.html %}
+    <body>
+        <div class="page-content">
+            <div class="container fs-site-container">
+                <aside class="three columns fs-site-nav">
+                    {% include header.html %}
+                </aside>
+                <div class="nine columns fs-site-content">
+                    {{ content }}
+                </div>
+            </div>
+            {% include footer.html %}
+        </div>
+    </body>
+</html>

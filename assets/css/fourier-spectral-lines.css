@@ -1,0 +1,50 @@
+/* Spectral-line appearance only. Remove this stylesheet's link to restore
+   ordinary tracks without changing slider behavior. */
+.fourier-playground .fs-slider-wrap::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1px);
+    bottom: calc(3.5px + (100% - 7px) * var(--stem-bottom));
+    height: calc((100% - 7px) * var(--stem-height));
+    width: 2px;
+    z-index: 1;
+    background: var(--fs-slider-color);
+    pointer-events: none;
+}
+
+.fourier-playground .fs-slider-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+        linear-gradient(#c4c4c4, #c4c4c4) center 3px / 100% 1px no-repeat,
+        linear-gradient(#c4c4c4, #c4c4c4) center calc(100% - 3px) / 100% 1px no-repeat;
+    pointer-events: none;
+}
+
+.fourier-playground .fs-dc-magnitude {
+    background: linear-gradient(#c4c4c4, #c4c4c4) center / 100% 1px no-repeat;
+}
+
+.fourier-playground .fs-slider-grid {
+    display: none;
+    position: absolute;
+    inset: 3px 0;
+    z-index: 0;
+    background:
+        linear-gradient(#ddd, #ddd) center 25% / 100% 1px no-repeat,
+        linear-gradient(#ddd, #ddd) center 50% / 100% 1px no-repeat,
+        linear-gradient(#ddd, #ddd) center 75% / 100% 1px no-repeat;
+    pointer-events: none;
+}
+
+.fourier-playground .fs-magnitude .fs-slider-grid,
+.fourier-playground.fs-phase-grid .fs-phase .fs-slider-grid { display: block; }
+
+.fourier-playground.fs-log-magnitude .fs-magnitude:not(.fs-dc-magnitude) .fs-slider-grid {
+    background: var(--fs-log-grid);
+}
+
+.fourier-playground .fs-slider-wrap input::-webkit-slider-runnable-track { background: transparent; }
+.fourier-playground .fs-slider-wrap input::-moz-range-track { background: transparent; }
