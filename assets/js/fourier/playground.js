@@ -140,7 +140,7 @@ function draw() {
 function inspect(k) {
     inspectedHarmonic = k;
     const c = model.coefficients[k];
-    const values = k === 0 ? ['DC', `Offset ${format(c.amp)}`]
+    const values = k === 0 ? ['k = 0 (DC)', '0 Hz', `Offset ${format(c.amp)}`, 'Phase n/a']
         : [`k = ${k}`, formatFrequency(k * model.frequency), `Magnitude ${format(c.amp)}`, `Phase ${formatPhasePi(wrapPhase(c.phase))}`];
     byId('coefficientReadout').replaceChildren(...values.map(value => {
         const field = document.createElement('span');
@@ -297,6 +297,8 @@ function render(updateRanges = true, normalize = true) {
     }
     frequencyInput.value = format(model.frequency);
     periodInput.value = format(1000 / model.frequency);
+    byId('btnPeriodUp').disabled = model.frequency <= 20;
+    byId('btnPeriodDown').disabled = model.frequency >= 20000;
     harmonicsInput.value = String(model.harmonics);
     harmonicsInput.min = model.limit ? '1' : '0';
     harmonicsInput.max = String(model.limit);
@@ -380,7 +382,7 @@ function wireNumber(input, apply, restore) {
     input.addEventListener('change', () => {
         activeNumberInputs.delete(input);
         const value = input.valueAsNumber;
-        if (Number.isFinite(value) && input.value !== '') {
+        if (Number.isFinite(value) && input.value !== '' && input.value !== restore()) {
             commitDrawing();
             apply(Math.max(Number(input.min), Math.min(Number(input.max), value)));
         }
@@ -394,6 +396,57 @@ function wireNumber(input, apply, restore) {
 wireNumber(frequencyInput, value => model.setFrequency(value), () => format(model.frequency));
 wireNumber(periodInput, value => model.setFrequency(1000 / value), () => format(1000 / model.frequency));
 wireNumber(harmonicsInput, value => model.setHarmonics(value), () => String(model.harmonics));
+
+function adjustPeriod(direction) {
+    commitDrawing();
+    model.setFrequency(model.frequency - direction);
+    render();
+}
+
+periodInput.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    activeNumberInputs.add(periodInput);
+    adjustPeriod(event.key === 'ArrowUp' ? 1 : -1);
+});
+periodInput.addEventListener('keyup', event => {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        if (activeNumberInputs.delete(periodInput)) render();
+    }
+});
+
+for (const [id, direction] of [['btnPeriodUp', 1], ['btnPeriodDown', -1]]) {
+    const button = byId(id);
+    let pointer = null;
+    let repeatTimer = null;
+    function stop() {
+        clearTimeout(repeatTimer);
+        if (pointer === null) return;
+        pointer = null;
+        if (activeNumberInputs.delete(periodInput)) render();
+    }
+    function repeat() {
+        if (pointer === null || button.disabled) { stop(); return; }
+        adjustPeriod(direction);
+        repeatTimer = setTimeout(repeat, 75);
+    }
+    button.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+        event.preventDefault();
+        pointer = event.pointerId;
+        activeNumberInputs.add(periodInput);
+        periodInput.focus({ preventScroll: true });
+        button.setPointerCapture(pointer);
+        adjustPeriod(direction);
+        repeatTimer = setTimeout(repeat, 400);
+    });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(event, stop);
+    window.addEventListener('blur', stop);
+    // Keyboard/assistive activation produces a click without a pointer gesture.
+    button.addEventListener('click', event => {
+        if (event.detail === 0) adjustPeriod(direction);
+    });
+}
 
 function editWaveform(action) {
     commitDrawing();

@@ -52,9 +52,16 @@ date: 2025-12-29
             <label for="inpFreq">Frequency <span>(Hz)</span>
                 <input id="inpFreq" type="number" min="20" max="20000" step="any" value="440">
             </label>
-            <label for="inpPeriod">Period <span>(ms)</span>
-                <input id="inpPeriod" type="number" min="0.05" max="50" step="any">
-            </label>
+            <div class="fs-period-control">
+                <label for="inpPeriod">Period <span>(ms)</span></label>
+                <div class="fs-period-field">
+                    <input id="inpPeriod" type="number" min="0.05" max="50" step="any">
+                    <div class="fs-period-arrows">
+                        <button type="button" id="btnPeriodUp" aria-label="Increase period" title="Increase period (decrease frequency by 1 Hz)"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M2 6 6 2 10 6"/></svg></button>
+                        <button type="button" id="btnPeriodDown" aria-label="Decrease period" title="Decrease period (increase frequency by 1 Hz)"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4"/></svg></button>
+                    </div>
+                </div>
+            </div>
             <div class="fs-harmonics-control">
                 <div class="fs-harmonics-label">
                     <label for="inpKAnalyze">Harmonics <span id="maxHLabel"></span></label>

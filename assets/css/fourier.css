@@ -127,6 +127,14 @@
 .fourier-playground .fs-controls label span { color: var(--fs-muted); font-size: 1.3rem; }
 .fourier-playground input[type="number"] { display: block; width: 100%; min-width: 0; height: 32px; margin-top: 3px; padding: 3px 7px; color: var(--fs-ink); font: inherit; font-size: 1.5rem; border-color: #ccc; }
 .fourier-playground input[type="number"]:focus { border-color: #888; }
+.fourier-playground .fs-period-field { position: relative; margin-top: 3px; }
+.fourier-playground .fs-period-field input { margin-top: 0; padding-right: 25px; appearance: textfield; -moz-appearance: textfield; }
+.fourier-playground #inpPeriod::-webkit-inner-spin-button,
+.fourier-playground #inpPeriod::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fourier-playground .fs-period-arrows { position: absolute; top: 1px; right: 1px; bottom: 1px; display: grid; grid-template-rows: 1fr 1fr; width: 21px; }
+.fourier-playground .fs-period-arrows button { display: flex; justify-content: center; align-items: center; min-height: 0; padding: 0; border: 0; border-left: 1px solid #ccc; border-radius: 0; color: #666; touch-action: none; }
+.fourier-playground .fs-period-arrows button:disabled { cursor: default; opacity: 0.35; }
+.fourier-playground .fs-period-arrows svg { width: 10px; height: 7px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .fourier-playground .fs-harmonics-label { display: flex; align-items: center; gap: 5px; }
 .fourier-playground .fs-info { position: relative; display: inline-flex; }
 .fourier-playground .fs-info-button { display: inline-flex; flex-shrink: 0; justify-content: center; align-items: center; width: 13px; min-height: 13px; height: 13px; padding: 0; border: 0; background: transparent; transform: translateY(1px); }
@@ -174,7 +182,8 @@
 .fourier-playground .fs-slider-wrap input:disabled { cursor: default; opacity: 0.3; }
 .fourier-playground .fs-harmonic-label { font-size: 12px; line-height: 22px; color: var(--fs-muted); font-variant-numeric: tabular-nums; }
 .fourier-playground .fs-minor-label { visibility: hidden; }
-.fourier-playground .fs-readout { display: flex; flex-wrap: wrap; gap: 3px 24px; min-height: 22px; padding-top: 5px; color: var(--fs-muted); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.fourier-playground .fs-readout { display: grid; grid-template-columns: 80px 140px 200px minmax(0, 1fr); gap: 3px 24px; min-height: 22px; padding-top: 5px; color: var(--fs-muted); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.fourier-playground .fs-readout > span { min-width: 0; overflow-wrap: anywhere; }
 .fourier-playground.fs-phase-grid .fs-spectrum-scroll { padding-left: 42px; }
 .fourier-playground .fs-phase-tick { display: none; position: absolute; left: -36px; width: 30px; top: calc(3.5px + (100% - 7px) * (1 - var(--tick-position))); transform: translateY(-50%); color: var(--fs-muted); font-size: 12px; line-height: 1; text-align: right; pointer-events: none; }
 .fourier-playground.fs-phase-grid .fs-phase-tick { display: block; }
@@ -191,6 +200,10 @@
     .fourier-playground .fs-controls { flex-basis: 100%; }
     .fourier-playground .fs-volume { flex: 1; }
     .fourier-playground .fs-playback h2 { flex-basis: auto; }
+}
+
+@media (max-width: 999px) {
+    .fourier-playground .fs-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 440px) {
