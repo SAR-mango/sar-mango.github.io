@@ -1,4 +1,5 @@
 import { analyze, harmonicLimit, preset, SAMPLE_COUNT, synthesize, filterCoefficients } from './math.js';
+import { sampleExpression } from './expr.js';
 
 export class FourierModel {
     constructor() {
@@ -40,6 +41,10 @@ export class FourierModel {
     setPreset(name) {
         this.setDrawing(preset(name));
         if (name === 'square' || name === 'saw') this.normalizePeak();
+    }
+
+    setExpression(source) {
+        this.setDrawing(sampleExpression(source, 1 / this.frequency));
     }
 
     editCoefficient(k, patch) {

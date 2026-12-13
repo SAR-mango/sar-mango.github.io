@@ -11,7 +11,7 @@
 <article class="post_card post">
     <header class="post_header">
     <h2 class="post_title"><a href="{{ post.url | prepend: site.baseurl }}">{{ post.title}}</a></h2>
-    <time class="post_date">{{ post.date | date: "%B %-d, %Y" }}</time>
+    <time class="post_date">{{ post.date | date: "%B %-d, %Y" }}{% if post.revised %} – revised {{ post.revised | date: "%B %-d, %Y" }}{% endif %}</time>
     </header>
     <footer class="post_meta">
     </footer>

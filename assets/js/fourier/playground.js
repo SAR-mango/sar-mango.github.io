@@ -12,6 +12,14 @@ const context = canvas.getContext('2d');
 const grid = byId('harmGrid');
 const frequencyInput = byId('inpFreq');
 const periodInput = byId('inpPeriod');
+const formulaInput = byId('inpFormula');
+const formulaStatus = byId('formulaStatus');
+const formulaPanel = byId('formulaPanel');
+const formulaPreview = byId('formulaPreview');
+const formulaButton = byId('btnFormula');
+const plotColumn = canvas.closest('.fs-plot-column');
+const wavePlot = byId('wavePlot');
+const waveResize = byId('waveResize');
 const harmonicsInput = byId('inpKAnalyze');
 const playButton = byId('btnToggle');
 const audioStatus = byId('audioStatus');
@@ -163,6 +171,7 @@ function createSlider(k, kind, min, max) {
     slider.setAttribute('aria-label', dummy ? 'DC phase (not applicable)' : k === 0 ? 'DC offset' : `Harmonic ${k} ${kind === 'phase' ? 'phase in radians' : 'magnitude'}`);
     slider.addEventListener('input', () => {
         commitDrawing();
+        forgetFormula();
         const raw = Number(slider.value);
         // Keep the upper phase endpoint visually at 2π, even though it equals 0.
         const phaseEnd = kind === 'phase' && raw >= TWO_PI - 1e-10;
@@ -348,6 +357,7 @@ function writePoint(next) {
 canvas.addEventListener('pointerdown', event => {
     if (drawingPointer !== null || !event.isPrimary || event.button !== 0) return;
     commitDrawing();
+    forgetFormula();
     model.beginDrawing();
     drawingPointer = event.pointerId;
     lastPoint = null;
@@ -448,9 +458,121 @@ for (const [id, direction] of [['btnPeriodUp', 1], ['btnPeriodDown', -1]]) {
     });
 }
 
-function editWaveform(action) {
+let formulaApplied = false;
+let plotWidth = null;
+
+function typeset(element, tex) {
+    if (window.katex) {
+        try {
+            window.katex.render(tex, element, { throwOnError: true, displayMode: true });
+            return;
+        } catch { /* Keep the last readable math when the source is unfinished. */ }
+    }
+    if (!element.querySelector('.katex')) element.textContent = tex;
+}
+
+function syncFormulaChip() {
+    const source = formulaInput.value.trim();
+    formulaButton.setAttribute('aria-label', formulaApplied && source ? `Enter function..., currently ${source}` : 'Enter function...');
+}
+
+function renderFormulaPreview() {
+    const source = formulaInput.value.trim();
+    typeset(formulaPreview, source ? `f(t) = ${source}` : 'f(t) = \\cdots');
+}
+
+function setFormulaOpen(open) {
+    formulaPanel.hidden = !open;
+    formulaButton.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    renderFormulaPreview();
+    formulaInput.focus();
+}
+
+function reportFormula(message) {
+    formulaStatus.textContent = message;
+    if (message) formulaInput.setAttribute('aria-invalid', 'true');
+    else formulaInput.removeAttribute('aria-invalid');
+}
+
+function forgetFormula() {
+    if (!formulaApplied) return;
+    formulaApplied = false;
+    syncFormulaChip();
+}
+
+function plotLimits() {
+    const max = plotColumn.clientWidth;
+    // ±1 fills the padded plot height. These semicircular lobes have a time
+    // radius of T_0/4, one quarter of the period, and a normalized amplitude
+    // radius of 1. Matching those pixel lengths means the data width is
+    // twice the data height.
+    const dataHeight = Math.max(1, canvas.clientHeight - PLOT_PADDING * 2);
+    const borderX = canvas.offsetWidth - canvas.clientWidth;
+    const semicircle = dataHeight * 2 + PLOT_PADDING * 2 + borderX;
+    const min = Math.min(Math.round(semicircle), max);
+    return { min, max };
+}
+
+function applyPlotWidth() {
+    const { min, max } = plotLimits();
+    if (!max) return;
+    if (plotWidth !== null) {
+        const width = Math.max(min, Math.min(max, plotWidth));
+        if (width >= max - 1) plotWidth = null;
+        else plotWidth = width;
+    }
+    const nextWidth = plotWidth === null ? '' : `${plotWidth}px`;
+    if (wavePlot.style.width !== nextWidth) wavePlot.style.width = nextWidth;
+    const current = plotWidth === null ? wavePlot.getBoundingClientRect().width : plotWidth;
+    waveResize.setAttribute('aria-valuemin', String(Math.round(min)));
+    waveResize.setAttribute('aria-valuemax', String(Math.round(max)));
+    waveResize.setAttribute('aria-valuenow', String(Math.round(current)));
+}
+
+let resizePointer = null;
+function resizeTo(clientX) {
+    plotWidth = clientX - wavePlot.getBoundingClientRect().left;
+    applyPlotWidth();
+}
+waveResize.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || resizePointer !== null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    resizePointer = event.pointerId;
+    try { waveResize.setPointerCapture(resizePointer); } catch { /* Synthetic pointers have nothing to capture. */ }
+    resizeTo(event.clientX);
+});
+window.addEventListener('pointermove', event => {
+    if (event.pointerId === resizePointer) resizeTo(event.clientX);
+});
+function endResize(event) {
+    if (event.pointerId !== resizePointer) return;
+    resizePointer = null;
+}
+window.addEventListener('pointerup', endResize);
+window.addEventListener('pointercancel', endResize);
+waveResize.addEventListener('keydown', event => {
+    const { min, max } = plotLimits();
+    const current = plotWidth === null ? max : plotWidth;
+    let next = null;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = current - 16;
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = current + 16;
+    else if (event.key === 'Home') next = max;
+    else if (event.key === 'End') next = min;
+    else return;
+    event.preventDefault();
+    plotWidth = next;
+    applyPlotWidth();
+});
+
+function editWaveform(action, options = {}) {
     commitDrawing();
     byId('filterStatus').textContent = '';
+    if (!options.keepFormula) {
+        reportFormula('');
+        forgetFormula();
+    }
     action();
     for (const { slider } of sliders) slider.dataset.phaseEnd = 'false';
     render();
@@ -458,6 +580,34 @@ function editWaveform(action) {
 document.querySelectorAll('[data-preset]').forEach(button => {
     button.addEventListener('click', () => editWaveform(() => model.setPreset(button.dataset.preset)));
 });
+formulaButton.addEventListener('click', () => setFormulaOpen(true));
+byId('btnFormulaClose').addEventListener('click', () => {
+    setFormulaOpen(false);
+    formulaButton.focus();
+});
+formulaInput.addEventListener('input', () => {
+    renderFormulaPreview();
+    if (formulaInput.getAttribute('aria-invalid') === 'true') reportFormula('');
+});
+byId('formulaForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const source = formulaInput.value.trim();
+    if (!source) {
+        reportFormula('Enter a function of t.');
+        formulaInput.focus();
+        return;
+    }
+    try {
+        editWaveform(() => model.setExpression(source), { keepFormula: true });
+        formulaApplied = true;
+        reportFormula('');
+        syncFormulaChip();
+    } catch (error) {
+        reportFormula(error.message);
+    }
+});
+syncFormulaChip();
+applyPlotWidth();
 byId('btnClear').addEventListener('click', () => editWaveform(() => model.clear()));
 for (const kind of ['derivative', 'integral']) {
     byId(kind === 'derivative' ? 'btnDerivative' : 'btnIntegral').addEventListener('click', () => {
@@ -529,14 +679,19 @@ logMagnitude.addEventListener('change', () => {
     byId('fourierPlayground').classList.toggle('fs-log-magnitude', logMagnitude.checked);
     syncSliders();
 });
-window.addEventListener('resize', draw);
-if (window.ResizeObserver) new ResizeObserver(draw).observe(canvas);
+function onPlotResize() {
+    applyPlotWidth();
+    draw();
+}
+window.addEventListener('resize', onPlotResize);
+if (window.ResizeObserver) new ResizeObserver(onPlotResize).observe(canvas);
 
 const shareButton = byId('btnShare');
 let shareFeedbackTimer = null;
 shareButton.setAttribute('aria-label', 'Share plot');
 
 function snapshot() {
+    const formula = formulaApplied ? formulaInput.value.trim() : '';
     return captureSnapshot(model, {
         volume: audio.volume,
         logMagnitude: logMagnitude.checked,
@@ -544,7 +699,15 @@ function snapshot() {
         phaseEnds: sliders.filter(s => s.kind === 'phase' && s.slider.dataset.phaseEnd === 'true').map(s => s.k),
         spectrumScroll: document.querySelector('.fs-spectrum-scroll').scrollLeft,
         pageScroll: Math.max(0, window.scrollY)
-    });
+    }, formula || null);
+}
+
+function applySharedFormula(formula) {
+    formulaInput.value = formula || '';
+    formulaApplied = Boolean(formula);
+    reportFormula('');
+    syncFormulaChip();
+    renderFormulaPreview();
 }
 
 async function copyShareLink(linkPromise) {
@@ -623,6 +786,7 @@ async function loadSharedPlot() {
         grid.replaceChildren();
         sliders = [];
         const view = restoreSnapshot(model, state);
+        applySharedFormula(state.formula);
         magnitudeScale = view.magnitudeScale;
         dcMax = view.dcMax;
         inspectedHarmonic = view.inspectedHarmonic;

@@ -29,9 +29,12 @@ export function validateSnapshot(state) {
     valid(finite(v.spectrumScroll, 0) && finite(v.pageScroll, 0));
     valid(Array.isArray(v.phaseEnds) && v.phaseEnds.length <= m.harmonics
         && v.phaseEnds.every(k => Number.isInteger(k) && k >= 1 && k <= m.harmonics));
+    const formula = state.formula == null ? null : state.formula;
+    valid(formula === null || (typeof formula === 'string' && formula.length <= 4000));
     // Copy only known fields; never assign untrusted URL objects to the model.
     return {
         version: 1,
+        formula,
         model: {
             frequency: m.frequency, sampleRate: m.sampleRate, harmonics: m.harmonics,
             showDrawing: m.showDrawing, hasWaveform: m.hasWaveform,
@@ -46,9 +49,10 @@ export function validateSnapshot(state) {
     };
 }
 
-export function captureSnapshot(model, view) {
+export function captureSnapshot(model, view, formula = null) {
     return validateSnapshot({
         version: 1,
+        formula,
         model: {
             frequency: model.frequency, sampleRate: model.sampleRate, harmonics: model.harmonics,
             showDrawing: model.showDrawing, hasWaveform: model.hasWaveform,

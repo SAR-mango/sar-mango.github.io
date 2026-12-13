@@ -2,6 +2,7 @@
 layout: fourier
 title: Fourier Series Playground
 date: 2025-12-29
+revised: 2026-12-12
 ---
 <link rel="stylesheet" href="{{ '/assets/css/fourier.css' | relative_url }}">
 <!-- Optional visual experiment: remove this stylesheet to restore ordinary sliders. -->
@@ -14,23 +15,39 @@ date: 2025-12-29
 
     <section class="fs-wave-section" aria-label="Waveform editor">
         <div class="fs-wave-toolbar">
-            <div class="fs-presets" role="group" aria-label="Waveform presets">
-                <span>Presets</span>
+            <div class="fs-presets" role="group" aria-label="Waveforms">
                 <button type="button" data-preset="sine">Sine</button>
                 <button type="button" data-preset="square">Square</button>
                 <button type="button" data-preset="saw">Saw</button>
                 <button type="button" data-preset="triangle">Triangle</button>
+                <button type="button" id="btnFormula" aria-expanded="false" aria-controls="formulaPanel">Enter function...</button>
             </div>
             <div class="fs-actions">
                 <button type="button" id="btnClear">Clear</button>
                 <button type="button" id="btnShare">Share plot</button>
             </div>
         </div>
-        <div class="fs-plot">
+        <div class="fs-function" id="formulaBlock">
+            <div id="formulaPanel" class="fs-formula-panel" hidden>
+                <div class="fs-formula-head">
+                    <div id="formulaPreview" class="fs-formula-preview" aria-hidden="true"></div>
+                    <button type="button" id="btnFormulaClose" class="fs-formula-close" aria-label="Close">×</button>
+                </div>
+                <form id="formulaForm">
+                    <label class="fs-sr-only" for="inpFormula">Function of t</label>
+                    <input id="inpFormula" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="\sin(2\pi t/T_0)" title="t, T_0, f_0, \omega_0, \pi, e, j, sums, and I_{[a,b]}(t)">
+                    <button type="submit">Plot</button>
+                </form>
+                <p id="formulaStatus" class="fs-status" role="status" aria-live="polite"></p>
+            </div>
+        </div>
+        <div class="fs-plot-column">
+        <div class="fs-plot" id="wavePlot">
             <span class="fs-axis fs-y-max" id="waveYMax"></span>
             <span class="fs-axis fs-y-min">−1</span>
             <span class="fs-draw-hint" id="drawHint">Draw one period…</span>
-            <canvas id="waveCanvas" width="1000" height="220" aria-label="Draw one period with a mouse, pen, or touch. Presets and harmonic sliders offer keyboard alternatives.">Use a preset or the harmonic sliders to edit the waveform.</canvas>
+            <canvas id="waveCanvas" width="1000" height="330" aria-label="Draw one period with a mouse, pen, or touch. Enter function..., the waveform buttons, and the harmonic sliders offer keyboard alternatives.">Use a preset, a function of t, or the harmonic sliders to edit the waveform.</canvas>
+            <div id="waveResize" class="fs-plot-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Drawing width" title="Drag left to shrink the drawing window."></div>
             <span class="fs-axis fs-x-zero">0</span>
             <span class="fs-axis fs-x-period"><i>T</i><sub>0</sub></span>
         </div>
@@ -44,6 +61,7 @@ date: 2025-12-29
             <input id="shareLink" type="text" readonly>
         </div>
         <p id="shareError" class="fs-status" role="status" aria-live="polite"></p>
+        </div>
     </section>
 
     <section class="fs-playback fs-section" aria-labelledby="playHeading">
@@ -64,11 +82,7 @@ date: 2025-12-29
             </div>
             <div class="fs-harmonics-control">
                 <div class="fs-harmonics-label">
-                    <label for="inpKAnalyze">Harmonics <span id="maxHLabel"></span></label>
-                    <span class="fs-info">
-                        <button type="button" class="fs-info-button" aria-label="Harmonic limits" aria-describedby="harmonicInfo"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7v4"/><circle class="fs-info-dot" cx="8" cy="4.5" r="0.7"/></svg></button>
-                        <span role="tooltip" id="harmonicInfo">Harmonics are limited by 20 kHz, the audio sample rate, and the drawing resolution.</span>
-                    </span>
+                    <label for="inpKAnalyze">Harmonics <span class="fs-max-harmonics" tabindex="0" aria-describedby="harmonicInfo"><span id="maxHLabel"></span><span role="tooltip" id="harmonicInfo">Harmonics are limited by 20 kHz, the audio sample rate, and the drawing resolution.</span></span></label>
                 </div>
                 <input id="inpKAnalyze" type="number" min="1" step="1">
             </div>
