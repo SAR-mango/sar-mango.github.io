@@ -1000,8 +1000,8 @@ function principalValues(sampleAt) {
     return null;
 }
 
-function perturbLimit(sampleAt) {
-    return principalValues(sampleAt);
+function perturbLimit(sampleAt, scale) {
+    return principalValues(offset => sampleAt(offset * scale));
 }
 
 function evaluateAtIndex(node, env, index) {
@@ -1149,13 +1149,13 @@ export function sampleExpression(source, period, count = SAMPLE_COUNT) {
         let raw;
         try { raw = evaluateAt(t, period); }
         catch (error) { throw new Error(error.message); }
-        if (!isFiniteValue(raw)) raw = perturbLimit(offset => evaluateAt(t + offset, period));
+        if (!isFiniteValue(raw)) raw = perturbLimit(offset => evaluateAt(t + offset, period), period);
+        if (!isFiniteValue(raw)) {
+            throw new Error(`This expression is undefined at t = ${formatTime(t)}. It is sampled on [0, T_0) and then repeated.`);
+        }
         const value = plottableValue(raw);
         if (value === null) {
             throw new Error(`This expression is complex at t = ${formatTime(t)}. Use \\Re or \\Im for the real or imaginary part.`);
-        }
-        if (!Number.isFinite(value)) {
-            throw new Error(`This expression is undefined at t = ${formatTime(t)}. It is sampled on [0, T_0) and then repeated.`);
         }
         samples[n] = value;
     }

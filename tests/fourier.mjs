@@ -318,6 +318,20 @@ test('Juxtaposed products and singular sum terms have finite limits', () => {
     sampleExpression(String.raw`\sum_{k=1}^{1}\Im(jk2)`, period).forEach(value => close(value, 2, 1e-12));
 });
 
+test('Sinc midpoint limits scale with the period and undefined values are reported correctly', () => {
+    const expression = String.raw`\sin(\pi\omega_0 (t-T_0/2))/(\pi\omega_0 (t-T_0/2))`;
+    for (const period of [1, 1 / 440, 1 / 20000]) {
+        const samples = sampleExpression(expression, period);
+        close(samples[samples.length / 2], 1, 1e-6);
+        close(samples[samples.length / 4], Math.sin(Math.PI ** 2 / 2) / (Math.PI ** 2 / 2), 1e-8);
+    }
+    for (const expression of ['1/t^2', String.raw`\sqrt{-1}`]) {
+        let message = '';
+        try { sampleExpression(expression, 1 / 440); } catch (error) { message = error.message; }
+        assert(message.includes('undefined'), `Expected undefined error for ${expression}, got: ${message}`);
+    }
+});
+
 test('A non-periodic expression is truncated at the period and repeated from the start', () => {
     const period = 1 / 100;
     const count = math.SAMPLE_COUNT;
